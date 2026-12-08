@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Altinn.Authorization.Api.Contracts/Altinn.Authorization.Api.Contracts.csproj" />
     <PackageReference Include="Altinn.Authorization.ABAC" Version="0.1.1" />
   </ItemGroup>
 </Project>

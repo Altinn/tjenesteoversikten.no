@@ -1,4 +1,5 @@
 using System.Text;
+using Altinn.Authorization.Api.Contracts.AccessManagement;
 using AltinnServiceCatalogue.PolicyStatistics;
 
 namespace AltinnServiceCatalogue.Server.Tests;
@@ -60,7 +61,59 @@ public class Altinn2RoleUsageStatisticsTests
         Assert.Equal(["UTIN"], resource.Altinn2RoleCodes);
     }
 
-    private static Task<PolicyStatisticsDto> ScanAsync(string policyXml, string resourceType = "AltinnApp")
+    [Theory]
+    [InlineData("UTINN", "business", 1, 0)]
+    [InlineData("utinn", "BUSINESS,urn:altinn:accesspackage:business", 1, 0)]
+    [InlineData("UTINN", "business,guardian", 0, 0)]
+    [InlineData("UTINN", "business,unknown", 0, 1)]
+    [InlineData("UTINN", "", 0, 0)]
+    [InlineData("DAGL", "business", 0, 0)]
+    [InlineData("PRIV", "business", 0, 0)]
+    [InlineData("EKTJ", "business", 0, 0)]
+    [InlineData("ECKEYROLE", "business", 0, 0)]
+    [InlineData("A0286", "business", 0, 0)]
+    [InlineData("A0236", "business", 1, 0)]
+    public async Task Counts_only_roles_inherited_from_priv_with_known_business_packages(
+        string role, string packages, int count, int unclassified)
+    {
+        var xml = CreatePolicy([role], packages.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            .Replace("1.0:function:string-equal", "3.0:function:string-equal-ignore-case");
+        var result = await ScanAsync(xml, packageAudience: await LoadPackageAudience());
+        var statistic = Assert.IsType<PolicyBusinessPackageStatisticsDto>(result.BusinessPackagesWithoutCitizenPackage);
+        Assert.Equal(count, statistic.ResourceCount);
+        Assert.Equal(unclassified, statistic.UnclassifiedResourceCount);
+        if (count > 0)
+        {
+            var row = Assert.Single(statistic.Resources);
+            Assert.Equal([role.ToUpperInvariant()], row.Altinn2RoleCodes);
+            Assert.Equal(["urn:altinn:accesspackage:business"], row.BusinessPackageUrns);
+        }
+    }
+
+    [Theory]
+    [InlineData("Permit", 0)]
+    [InlineData("Deny", 1)]
+    public async Task Checks_citizen_packages_across_all_permit_rules(string effect, int count)
+    {
+        var xml = CreatePolicy(["UTINN"], ["business"]).Replace("</Policy>", $$"""
+            <Rule RuleId="urn:altinn:rule:guardian" Effect="{{effect}}">
+              <Target><AnyOf><AllOf>{{CreateMatch("guardian", "urn:altinn:accesspackage")}}</AllOf></AnyOf></Target>
+            </Rule></Policy>
+            """);
+        var result = await ScanAsync(xml, packageAudience: await LoadPackageAudience());
+        Assert.Equal(count, result.BusinessPackagesWithoutCitizenPackage!.ResourceCount);
+    }
+
+    private static Task<PolicyPackageAudience?> LoadPackageAudience()
+    {
+        return PolicyPackageAudience.LoadAsync(() => Task.FromResult<List<AreaGroupDto>>([new() { Areas = [new() { Packages = [
+            new() { Urn = "urn:altinn:accesspackage:business", Type = new() { Name = "Organisasjon" } },
+            new() { Urn = "urn:altinn:accesspackage:guardian", Type = new() { Name = "Person" } }
+        ] }] }]), CancellationToken.None);
+    }
+
+    private static Task<PolicyStatisticsDto> ScanAsync(string policyXml, string resourceType = "AltinnApp",
+        PolicyPackageAudience? packageAudience = null)
     {
         var metadata = new[]
         {
@@ -78,7 +131,8 @@ public class Altinn2RoleUsageStatisticsTests
             (_, _) => Task.FromResult<Stream>(
                 new MemoryStream(Encoding.UTF8.GetBytes(policyXml))),
             CancellationToken.None,
-            erLegacyRoleCodes: new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "DAGL" });
+            erLegacyRoleCodes: new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "DAGL" },
+            packageAudience: packageAudience);
     }
 
     private static string CreatePolicy(

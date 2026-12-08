@@ -23,6 +23,8 @@ public sealed class PolicyStatisticsService(
                 var resources = await resourceCache.GetResourceListAsync(
                     baseUrl, includeApps: true, includeAltinn2: true, cancellationToken);
                 var roles = await metadataClient.GetRolesAsync(baseUrl, cancellationToken);
+                var packageAudience = await PolicyPackageAudience.LoadAsync(
+                    () => metadataClient.ExportPackagesAsync(baseUrl, "nb", cancellationToken), cancellationToken);
                 var erLegacyRoleCodes = roles
                     .Where(static role => !string.IsNullOrWhiteSpace(role.LegacyRoleCode)
                         && (string.Equals(role.Provider?.Code, "sys-ccr", StringComparison.OrdinalIgnoreCase)
@@ -53,7 +55,7 @@ public sealed class PolicyStatisticsService(
                         "Failed to fetch policy for {ResourceId} in {Environment}", id, environment),
                     (id, exception) => logger.LogWarning(exception,
                         "Failed to parse policy for {ResourceId} in {Environment}", id, environment),
-                    erLegacyRoleCodes);
+                    erLegacyRoleCodes, packageAudience);
 
                 logger.LogInformation(
                     "Completed policy statistics scan for {Environment}: {Resources} resources in {ElapsedMs} ms",

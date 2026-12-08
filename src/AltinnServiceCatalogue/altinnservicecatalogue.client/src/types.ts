@@ -409,6 +409,17 @@ export interface PolicyStatistics {
   mixedTargetResources: PolicyMixedTargetResource[];
   subjectAttributePoliciesChecked: number;
   subjectAttributeUsage: PolicySubjectAttributeUsage[];
+  businessPackagesWithoutCitizenPackage?: {
+    resourceCount: number;
+    unclassifiedResourceCount: number;
+    resources: PolicyBusinessPackageResource[];
+  } | null;
+}
+
+export interface PolicyBusinessPackageResource {
+  resource: Pick<PolicyAltinn2RoleResource, 'resourceId' | 'title' | 'ownerId' | 'ownerName' | 'resourceType'>;
+  altinn2RoleCodes: string[];
+  businessPackageUrns: string[];
 }
 
 export interface PolicySubjectAttributeUsage {
