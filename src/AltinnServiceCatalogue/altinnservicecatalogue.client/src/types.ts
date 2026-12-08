@@ -420,6 +420,7 @@ export interface PolicyBusinessPackageResource {
   resource: Pick<PolicyAltinn2RoleResource, 'resourceId' | 'title' | 'ownerId' | 'ownerName' | 'resourceType'>;
   altinn2RoleCodes: string[];
   businessPackageUrns: string[];
+  hasExplicitPriv: boolean;
 }
 
 export interface PolicySubjectAttributeUsage {

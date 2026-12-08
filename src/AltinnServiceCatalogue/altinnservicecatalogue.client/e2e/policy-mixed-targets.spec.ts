@@ -25,11 +25,15 @@ function statistics(withFinding: boolean): PolicyStatistics {
 test('shows business package and legacy role evidence on mobile', async ({ page }) => {
   const data = statistics(false);
   data.businessPackagesWithoutCitizenPackage = {
-    resourceCount: 1, unclassifiedResourceCount: 2,
+    resourceCount: 2, unclassifiedResourceCount: 2,
     resources: [{
       resource: { resourceId: 'sample', title: { nb: 'Eksempeltjeneste' }, ownerId: 'org',
         ownerName: { nb: 'Eksempeletaten' }, resourceType: 'AltinnApp' },
-      altinn2RoleCodes: ['UTINN'], businessPackageUrns: ['urn:altinn:accesspackage:skattegrunnlag'],
+      altinn2RoleCodes: ['UTINN'], businessPackageUrns: ['urn:altinn:accesspackage:skattegrunnlag'], hasExplicitPriv: true,
+    }, {
+      resource: { resourceId: 'other', title: { nb: 'Annen tjeneste' }, ownerId: 'org',
+        ownerName: { nb: 'Eksempeletaten' }, resourceType: 'AltinnApp' },
+      altinn2RoleCodes: ['PRIUT'], businessPackageUrns: ['urn:altinn:accesspackage:skattegrunnlag'], hasExplicitPriv: false,
     }],
   };
   await page.route('**/api/**', route => route.fulfill({ json: route.request().url().endsWith('/policy/statistics')
@@ -37,12 +41,18 @@ test('shows business package and legacy role evidence on mobile', async ({ page 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/statistics');
   const section = page.getByRole('region', { name: 'Virksomhetspakke uten innbyggerpakke' });
-  await expect(section.locator('header > strong')).toHaveText('1');
+  await expect(section.locator('header > strong')).toHaveText('2');
   await expect(section.getByText('Utelatt på grunn av ukjent pakketype: 2')).toBeVisible();
-  await section.getByText('Eksempeletaten').click();
-  await expect(section.getByText('UTINN', { exact: false })).toBeVisible();
-  await expect(section.getByText('skattegrunnlag', { exact: false })).toBeVisible();
-  await expect(section.getByRole('link')).toHaveAttribute('href', '/resource/sample');
+  const withPriv = section.getByRole('region', { name: 'Med eksplisitt PRIV', exact: true });
+  const withoutPriv = section.getByRole('region', { name: 'Uten eksplisitt PRIV', exact: true });
+  await expect(withPriv.getByRole('heading')).toHaveText('Med eksplisitt PRIV (1)');
+  await expect(withoutPriv.getByRole('heading')).toHaveText('Uten eksplisitt PRIV (1)');
+  await withPriv.getByText('Eksempeletaten').click();
+  await withoutPriv.getByText('Eksempeletaten').click();
+  await expect(withPriv.getByText('UTINN', { exact: false })).toBeVisible();
+  await expect(withPriv.getByText('skattegrunnlag', { exact: false })).toBeVisible();
+  await expect(withPriv.getByRole('link')).toHaveAttribute('href', '/resource/sample');
+  await expect(withoutPriv.getByRole('link')).toHaveAttribute('href', '/resource/other');
 });
 
 for (const withFinding of [true, false]) {

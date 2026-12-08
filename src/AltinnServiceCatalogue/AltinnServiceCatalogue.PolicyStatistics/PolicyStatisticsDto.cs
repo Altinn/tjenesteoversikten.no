@@ -12,7 +12,8 @@ public sealed record PolicyAlgorithmUsageDto(string Algorithm, string Kind, int 
 public sealed record PolicyBusinessPackageResourceDto(
     PolicyResourceMetadataDto Resource,
     IReadOnlyList<string> Altinn2RoleCodes,
-    IReadOnlyList<string> BusinessPackageUrns);
+    IReadOnlyList<string> BusinessPackageUrns,
+    bool HasExplicitPriv);
 
 public sealed record PolicyBusinessPackageStatisticsDto(
     IReadOnlyList<PolicyBusinessPackageResourceDto> Resources,
