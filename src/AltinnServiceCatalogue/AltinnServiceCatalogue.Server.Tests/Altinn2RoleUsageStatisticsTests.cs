@@ -104,6 +104,24 @@ public class Altinn2RoleUsageStatisticsTests
         Assert.Equal(count, result.BusinessPackagesWithoutCitizenPackage!.ResourceCount);
     }
 
+    [Theory]
+    [InlineData("Permit", "urn:altinn:rolecode", "pRiV", true)]
+    [InlineData("Permit", "urn:altinn:role", "privatperson", true)]
+    [InlineData("Deny", "urn:altinn:rolecode", "PRIV", false)]
+    [InlineData("Permit", "urn:altinn:rolecode", "PRIUT", false)]
+    public async Task Distinguishes_explicit_priv_from_inherited_roles(string effect, string attribute,
+        string value, bool expected)
+    {
+        var xml = CreatePolicy(["UTINN"], ["business"]).Replace("</Policy>", $$"""
+            <Rule RuleId="urn:altinn:rule:extra" Effect="{{effect}}">
+              <Target><AnyOf><AllOf>{{CreateMatch(value, attribute)}}</AllOf></AnyOf></Target>
+            </Rule></Policy>
+            """);
+        var result = await ScanAsync(xml, packageAudience: await LoadPackageAudience());
+        var row = Assert.Single(result.BusinessPackagesWithoutCitizenPackage!.Resources);
+        Assert.Equal(expected, row.HasExplicitPriv);
+    }
+
     private static Task<PolicyPackageAudience?> LoadPackageAudience()
     {
         return PolicyPackageAudience.LoadAsync(() => Task.FromResult<List<AreaGroupDto>>([new() { Areas = [new() { Packages = [

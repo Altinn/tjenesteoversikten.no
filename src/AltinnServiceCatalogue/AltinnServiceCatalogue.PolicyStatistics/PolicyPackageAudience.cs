@@ -8,6 +8,7 @@ public sealed class PolicyPackageAudience
 {
     private const string PackageAttribute = "urn:altinn:accesspackage";
     private const string RoleAttribute = "urn:altinn:rolecode";
+    private const string AltinnRoleAttribute = "urn:altinn:role";
     private const string Subject = "urn:oasis:names:tc:xacml:1.0:subject-category:access-subject";
     private const string StringEqual = "urn:oasis:names:tc:xacml:1.0:function:string-equal";
     private const string StringEqualIgnoreCase = "urn:oasis:names:tc:xacml:3.0:function:string-equal-ignore-case";
@@ -52,12 +53,13 @@ public sealed class PolicyPackageAudience
         var roles = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         var businessPackages = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         var unknownPackage = false;
+        var hasExplicitPriv = false;
         foreach (var match in matches)
         {
             var designator = match.Element(ns + "AttributeDesignator");
             if ((string?)designator?.Attribute("Category") != Subject) continue;
             var attribute = (string?)designator.Attribute("AttributeId");
-            if (attribute != RoleAttribute && attribute != PackageAttribute) continue;
+            if (attribute is not (RoleAttribute or AltinnRoleAttribute or PackageAttribute)) continue;
             var value = match.Element(ns + "AttributeValue")?.Value.Trim() ?? "";
             var prefix = attribute + ":";
             var code = value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? value[prefix.Length..] : value;
@@ -68,7 +70,13 @@ public sealed class PolicyPackageAudience
             }
             if (attribute == RoleAttribute)
             {
+                hasExplicitPriv |= code.Equals("PRIV", StringComparison.OrdinalIgnoreCase);
                 if (RolesInheritedFromPriv.Contains(code)) roles.Add(code.ToUpperInvariant());
+                continue;
+            }
+            if (attribute == AltinnRoleAttribute)
+            {
+                hasExplicitPriv |= code.Equals("privatperson", StringComparison.OrdinalIgnoreCase);
                 continue;
             }
             var urn = prefix + code.ToLowerInvariant();
@@ -83,6 +91,6 @@ public sealed class PolicyPackageAudience
         if (roles.Count == 0) return (null, false);
         if (unknownPackage) return (null, true);
         return businessPackages.Count == 0 ? (null, false)
-            : (new PolicyBusinessPackageResourceDto(resource, roles.ToArray(), businessPackages.ToArray()), false);
+            : (new PolicyBusinessPackageResourceDto(resource, roles.ToArray(), businessPackages.ToArray(), hasExplicitPriv), false);
     }
 }
