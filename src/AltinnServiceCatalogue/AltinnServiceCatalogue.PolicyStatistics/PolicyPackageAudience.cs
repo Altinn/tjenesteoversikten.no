@@ -11,29 +11,30 @@ public sealed class PolicyPackageAudience
     private const string Subject = "urn:oasis:names:tc:xacml:1.0:subject-category:access-subject";
     private const string StringEqual = "urn:oasis:names:tc:xacml:1.0:function:string-equal";
     private const string StringEqualIgnoreCase = "urn:oasis:names:tc:xacml:3.0:function:string-equal-ignore-case";
-    private readonly HashSet<string> legacyRoles;
+    // Altinn II role definitions with PRIV (RoleDefinitionId 82) in ParentRoleDefinitionIds.
+    // https://github.com/Altinn/altinn-studio-docs/blob/23c24b89a5b8c9d70f9726e232b85d157a033aa3/content/authorization/reference/architecture/accesscontrol/roletypes.json
+    private static readonly HashSet<string> RolesInheritedFromPriv = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "A0212", "A0236", "A0278", "A0282", "ADMAI", "BOADM", "KOMAB", "LOPER",
+        "PAVAD", "PRIUT", "REGNA", "SISKD", "UILUF", "UTINN", "UTOMR"
+    };
     private readonly Dictionary<string, string?> packageTypes;
 
-    private PolicyPackageAudience(IEnumerable<RoleDto> roles, IEnumerable<AreaGroupDto> groups)
+    private PolicyPackageAudience(IEnumerable<AreaGroupDto> groups)
     {
-        // EKTJ represents explicitly delegated service rights. The role itself cannot be delegated.
-        legacyRoles = roles.Where(role => role.Provider?.Code == "sys-altinn2" && !role.IsKeyRole
-                && !string.IsNullOrWhiteSpace(role.Code)
-                && !role.Code.Equals("ektj", StringComparison.OrdinalIgnoreCase))
-            .Select(role => role.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
         packageTypes = groups.SelectMany(group => group.Areas ?? [])
             .SelectMany(area => area.Packages ?? [])
             .Where(package => !string.IsNullOrWhiteSpace(package.Urn))
             .ToDictionary(package => package.Urn, package => package.Type?.Name, StringComparer.OrdinalIgnoreCase);
     }
 
-    public static async Task<PolicyPackageAudience?> LoadAsync(IEnumerable<RoleDto> roles,
-        Func<Task<List<AreaGroupDto>>> fetchPackages, CancellationToken ct)
+    public static async Task<PolicyPackageAudience?> LoadAsync(Func<Task<List<AreaGroupDto>>> fetchPackages,
+        CancellationToken ct)
     {
         try
         {
-            var catalog = new PolicyPackageAudience(roles, await fetchPackages());
-            return catalog.legacyRoles.Count > 0 && catalog.packageTypes.Count > 0 ? catalog : null;
+            var catalog = new PolicyPackageAudience(await fetchPackages());
+            return catalog.packageTypes.Count > 0 ? catalog : null;
         }
         catch (HttpRequestException) { return null; }
         catch (JsonException) { return null; }
@@ -67,7 +68,7 @@ public sealed class PolicyPackageAudience
             }
             if (attribute == RoleAttribute)
             {
-                if (legacyRoles.Contains(code)) roles.Add(code.ToUpperInvariant());
+                if (RolesInheritedFromPriv.Contains(code)) roles.Add(code.ToUpperInvariant());
                 continue;
             }
             var urn = prefix + code.ToLowerInvariant();

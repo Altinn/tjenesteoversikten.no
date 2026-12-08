@@ -23,7 +23,7 @@ public sealed class PolicyStatisticsService(
                 var resources = await resourceCache.GetResourceListAsync(
                     baseUrl, includeApps: true, includeAltinn2: true, cancellationToken);
                 var roles = await metadataClient.GetRolesAsync(baseUrl, cancellationToken);
-                var packageAudience = await PolicyPackageAudience.LoadAsync(roles,
+                var packageAudience = await PolicyPackageAudience.LoadAsync(
                     () => metadataClient.ExportPackagesAsync(baseUrl, "nb", cancellationToken), cancellationToken);
                 var erLegacyRoleCodes = roles
                     .Where(static role => !string.IsNullOrWhiteSpace(role.LegacyRoleCode)

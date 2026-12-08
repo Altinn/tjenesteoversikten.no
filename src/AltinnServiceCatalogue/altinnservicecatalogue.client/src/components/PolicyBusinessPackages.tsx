@@ -18,8 +18,8 @@ export default function PolicyBusinessPackages({ statistics, lang, format }: {
     <header className="role-category-header">
       <div><h3 id="business-package-title">{nb ? 'Virksomhetspakke uten innbyggerpakke' : 'Business package without a citizen package'}</h3>
         <p>{nb
-          ? 'Tjenester med en eldre delegerbar Altinn 2-rolle og minst én virksomhetspakke, der ingen innbyggerpakke er oppført i tillatelsesreglene. Tjenesteeier kan vurdere om innbyggere også skal kunne gi fullmakt.'
-          : 'Services with a legacy delegable Altinn 2 role and at least one business package, with no citizen package listed in the permit rules. Service owners can review whether individuals should also be able to delegate access.'}</p>
+          ? 'Tjenester der tillatelsesreglene omfatter en Altinn 2-rolle som privatpersoner fikk gjennom PRIV, og minst én virksomhetspakke. Ingen innbyggerpakke er oppført. Tjenesteeier kan vurdere om innbyggere også skal kunne gi fullmakt.'
+          : 'Services whose permit rules list an Altinn 2 role inherited through the private person role (PRIV) and at least one business package. No citizen package is listed. Service owners can review whether individuals should also be able to delegate access.'}</p>
       </div>
       {result && <strong>{format(result.resourceCount)}</strong>}
     </header>

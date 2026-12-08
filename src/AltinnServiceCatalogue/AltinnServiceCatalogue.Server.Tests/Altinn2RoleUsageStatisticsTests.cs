@@ -71,7 +71,9 @@ public class Altinn2RoleUsageStatisticsTests
     [InlineData("PRIV", "business", 0, 0)]
     [InlineData("EKTJ", "business", 0, 0)]
     [InlineData("ECKEYROLE", "business", 0, 0)]
-    public async Task Counts_only_delegable_legacy_roles_with_known_business_packages(
+    [InlineData("A0286", "business", 0, 0)]
+    [InlineData("A0236", "business", 1, 0)]
+    public async Task Counts_only_roles_inherited_from_priv_with_known_business_packages(
         string role, string packages, int count, int unclassified)
     {
         var xml = CreatePolicy([role], packages.Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -83,7 +85,7 @@ public class Altinn2RoleUsageStatisticsTests
         if (count > 0)
         {
             var row = Assert.Single(statistic.Resources);
-            Assert.Equal(["UTINN"], row.Altinn2RoleCodes);
+            Assert.Equal([role.ToUpperInvariant()], row.Altinn2RoleCodes);
             Assert.Equal(["urn:altinn:accesspackage:business"], row.BusinessPackageUrns);
         }
     }
@@ -104,13 +106,7 @@ public class Altinn2RoleUsageStatisticsTests
 
     private static Task<PolicyPackageAudience?> LoadPackageAudience()
     {
-        var provider = new ProviderDto { Code = "sys-altinn2" };
-        return PolicyPackageAudience.LoadAsync([
-            new RoleDto { Code = "utinn", Provider = provider },
-            new RoleDto { Code = "ektj", Provider = provider },
-            new RoleDto { Code = "eckeyrole", Provider = provider, IsKeyRole = true },
-            new RoleDto { Code = "dagl", Provider = new ProviderDto { Code = "sys-ccr" } }
-        ], () => Task.FromResult<List<AreaGroupDto>>([new() { Areas = [new() { Packages = [
+        return PolicyPackageAudience.LoadAsync(() => Task.FromResult<List<AreaGroupDto>>([new() { Areas = [new() { Packages = [
             new() { Urn = "urn:altinn:accesspackage:business", Type = new() { Name = "Organisasjon" } },
             new() { Urn = "urn:altinn:accesspackage:guardian", Type = new() { Name = "Person" } }
         ] }] }]), CancellationToken.None);

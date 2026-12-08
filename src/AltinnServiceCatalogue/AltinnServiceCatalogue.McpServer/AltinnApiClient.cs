@@ -85,7 +85,7 @@ public class AltinnApiClient
                 normalizedEnvironment,
                 ct);
             var roles = await GetRolesAsync(normalizedEnvironment, ct);
-            var packageAudience = await PolicyPackageAudience.LoadAsync(roles,
+            var packageAudience = await PolicyPackageAudience.LoadAsync(
                 () => ExportPackagesAsync(normalizedEnvironment, ct), ct);
             var erLegacyRoleCodes = roles
                 .Where(static role => !string.IsNullOrWhiteSpace(role.LegacyRoleCode)
