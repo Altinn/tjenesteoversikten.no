@@ -9,6 +9,18 @@ public sealed record PolicyResourceMetadataDto(
 
 public sealed record PolicyAlgorithmUsageDto(string Algorithm, string Kind, int Count);
 
+public sealed record PolicyBusinessPackageResourceDto(
+    PolicyResourceMetadataDto Resource,
+    IReadOnlyList<string> Altinn2RoleCodes,
+    IReadOnlyList<string> BusinessPackageUrns);
+
+public sealed record PolicyBusinessPackageStatisticsDto(
+    IReadOnlyList<PolicyBusinessPackageResourceDto> Resources,
+    int UnclassifiedResourceCount)
+{
+    public int ResourceCount => Resources.Count;
+}
+
 public sealed record PolicyMixedTargetFindingDto(
     string TargetKind,
     string? RuleId,
@@ -107,4 +119,5 @@ public sealed record PolicyStatisticsDto(
     int MixedTargetResourceCount,
     IReadOnlyList<PolicyMixedTargetResourceDto> MixedTargetResources,
     int SubjectAttributePoliciesChecked,
-    IReadOnlyList<PolicySubjectAttributeUsageDto> SubjectAttributeUsage);
+    IReadOnlyList<PolicySubjectAttributeUsageDto> SubjectAttributeUsage,
+    PolicyBusinessPackageStatisticsDto? BusinessPackagesWithoutCitizenPackage);

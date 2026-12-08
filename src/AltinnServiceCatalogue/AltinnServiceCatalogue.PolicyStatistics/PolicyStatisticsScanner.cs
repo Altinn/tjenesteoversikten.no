@@ -51,7 +51,8 @@ public static class PolicyStatisticsScanner
         CancellationToken ct,
         Action<string, Exception>? onFetchFailure = null,
         Action<string, Exception>? onParseFailure = null,
-        IReadOnlySet<string>? erLegacyRoleCodes = null)
+        IReadOnlySet<string>? erLegacyRoleCodes = null,
+        PolicyPackageAudience? packageAudience = null)
     {
         var resources = resourceMetadata
             .Where(static resource => !string.IsNullOrWhiteSpace(resource.ResourceId))
@@ -62,6 +63,8 @@ public static class PolicyStatisticsScanner
         var mixedTargetResources = new ConcurrentBag<PolicyMixedTargetResourceDto>();
         var mixedTargetPoliciesChecked = 0;
         var subjectAttributes = new ConcurrentBag<IReadOnlyList<(string AttributeId, string Value)>>();
+        var businessPackageResources = new ConcurrentBag<PolicyBusinessPackageResourceDto>();
+        var unclassifiedPackageResources = 0;
         var stopwatch = Stopwatch.StartNew();
 
         await Parallel.ForEachAsync(
@@ -168,6 +171,12 @@ public static class PolicyStatisticsScanner
                                     otherAltinn2RoleCodes)
                                 : null;
 
+                        if (packageAudience is not null)
+                        {
+                            var (finding, unclassified) = packageAudience.Analyze(document.Root!, resource);
+                            if (finding is not null) businessPackageResources.Add(finding);
+                            if (unclassified) Interlocked.Increment(ref unclassifiedPackageResources);
+                        }
                         outcomes.Add(ScanOutcome.Policy(
                             new PolicyResourceStatisticsDto(
                                 resourceId,
@@ -293,7 +302,11 @@ public static class PolicyStatisticsScanner
                 .ThenBy(static resource => resource.ResourceId, StringComparer.OrdinalIgnoreCase)
                 .ToArray(),
             subjectAttributes.Count,
-            PolicySubjectAttributeAnalyzer.Aggregate(subjectAttributes));
+            PolicySubjectAttributeAnalyzer.Aggregate(subjectAttributes),
+            packageAudience is null ? null : new PolicyBusinessPackageStatisticsDto(
+                businessPackageResources.OrderBy(row => row.Resource.OwnerId, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(row => row.Resource.ResourceId, StringComparer.OrdinalIgnoreCase).ToArray(),
+                unclassifiedPackageResources));
     }
 
     private static string[] ExtractSubjectValues(XDocument document, string attributeId) =>

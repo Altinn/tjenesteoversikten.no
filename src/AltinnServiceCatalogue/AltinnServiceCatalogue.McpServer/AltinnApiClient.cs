@@ -85,6 +85,8 @@ public class AltinnApiClient
                 normalizedEnvironment,
                 ct);
             var roles = await GetRolesAsync(normalizedEnvironment, ct);
+            var packageAudience = await PolicyPackageAudience.LoadAsync(roles,
+                () => ExportPackagesAsync(normalizedEnvironment, ct), ct);
             var erLegacyRoleCodes = roles
                 .Where(static role => !string.IsNullOrWhiteSpace(role.LegacyRoleCode)
                     && (string.Equals(role.Provider?.Code, "sys-ccr", StringComparison.OrdinalIgnoreCase)
@@ -105,7 +107,7 @@ public class AltinnApiClient
                     resource.ResourceType.ToString())),
                 (id, token) => GetResourcePolicyStreamAsync(id, normalizedEnvironment, token),
                 ct,
-                erLegacyRoleCodes: erLegacyRoleCodes);
+                erLegacyRoleCodes: erLegacyRoleCodes, packageAudience: packageAudience);
 
             _policyStatisticsCache[normalizedEnvironment] = new CachedPolicyStatistics(
                 DateTimeOffset.UtcNow.Add(PolicyStatisticsCacheDuration),

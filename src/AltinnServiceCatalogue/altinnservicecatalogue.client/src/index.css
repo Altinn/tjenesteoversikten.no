@@ -166,6 +166,10 @@ a { color:var(--t-accent); }
 .role-category-list { display:grid; gap:22px; margin-bottom:32px; }
 .role-category-section { padding:20px; border:1px solid var(--t-line); border-left-width:4px; border-radius:14px; background:var(--t-surface); }
 .role-category-section[data-category="all-a2"] { margin-bottom:32px; border-left-color:#4098e8; }
+.business-package-section { margin-bottom:24px; overflow-wrap:anywhere; }
+.business-package-section .statistics-group-list summary { grid-template-columns:minmax(0,1fr) auto; }
+.business-package-section .result-list > a { grid-template-columns:auto minmax(0,1fr) auto; }
+.business-package-section .result-list .role-breakdown { display:grid; margin-top:6px; }
 .role-category-section[data-category="without-er"] { border-left-color:#d96a6a; }
 .role-category-section[data-category="with-er"] { border-left-color:#37c08b; }
 .mixed-target-section { margin:24px 0 32px; border-left-color:#e07732; overflow-wrap:anywhere; }

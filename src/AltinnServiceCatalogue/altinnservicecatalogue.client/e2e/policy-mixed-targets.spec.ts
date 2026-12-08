@@ -22,6 +22,29 @@ function statistics(withFinding: boolean): PolicyStatistics {
   };
 }
 
+test('shows business package and legacy role evidence on mobile', async ({ page }) => {
+  const data = statistics(false);
+  data.businessPackagesWithoutCitizenPackage = {
+    resourceCount: 1, unclassifiedResourceCount: 2,
+    resources: [{
+      resource: { resourceId: 'sample', title: { nb: 'Eksempeltjeneste' }, ownerId: 'org',
+        ownerName: { nb: 'Eksempeletaten' }, resourceType: 'AltinnApp' },
+      altinn2RoleCodes: ['UTINN'], businessPackageUrns: ['urn:altinn:accesspackage:skattegrunnlag'],
+    }],
+  };
+  await page.route('**/api/**', route => route.fulfill({ json: route.request().url().endsWith('/policy/statistics')
+    ? data : route.request().url().endsWith('/orgs') ? { orgs: {} } : [] }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/statistics');
+  const section = page.getByRole('region', { name: 'Virksomhetspakke uten innbyggerpakke' });
+  await expect(section.locator('header > strong')).toHaveText('1');
+  await expect(section.getByText('Utelatt på grunn av ukjent pakketype: 2')).toBeVisible();
+  await section.getByText('Eksempeletaten').click();
+  await expect(section.getByText('UTINN', { exact: false })).toBeVisible();
+  await expect(section.getByText('skattegrunnlag', { exact: false })).toBeVisible();
+  await expect(section.getByRole('link')).toHaveAttribute('href', '/resource/sample');
+});
+
 for (const withFinding of [true, false]) {
   test(`mixed target analysis ${withFinding ? 'shows owner and rule evidence' : 'qualifies empty results when coverage is partial'}`, async ({ page }) => {
     await page.route('**/api/**', async (route) => {
