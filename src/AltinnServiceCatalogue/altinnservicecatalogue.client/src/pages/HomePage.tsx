@@ -195,7 +195,44 @@ function Distribution({ stats, colorFor = getResourceTypeColor }: { stats: [stri
 function PackageLinks({ items, lang, heading }: { items: { pkg: PackageDto; area: AreaDto; group: AreaGroupDto }[]; lang: string; heading?: string }) {
   return <div className="package-links-wrap">{heading && <div className="results-count">{heading}</div>}<div className="package-link-grid">{items.map(({ pkg, area }) => <Link className="package-link-card" to={packagePath(pkg)} state={{ pkg }} key={pkg.id}><div><strong>{getLocalizedPackageName(pkg, lang)}</strong><small>{getLocalizedAreaName(area, lang)}</small></div><span className="chevron">›</span></Link>)}</div></div>;
 }
-function RoleGroups({ roles }: { roles: RoleDto[] }) { const groups = useMemo(() => { const map = new Map<string, RoleDto[]>(); roles.forEach((r) => { const key = r.provider?.name ?? 'Altinn'; map.set(key, [...(map.get(key) ?? []), r]); }); return [...map.entries()]; }, [roles]); return <div className="role-groups">{groups.map(([provider, items]) => <section key={provider}><h2>{provider}</h2><div className="role-list">{items.map((r) => <Link to={`/role/${r.id}`} key={r.id}><strong>{r.name}</strong><span>{r.description}</span><code>{r.code}</code></Link>)}</div></section>)}</div>; }
+function RoleGroups({ roles }: { roles: RoleDto[] }) {
+  const { t } = useLang();
+  const groups = useMemo(() => {
+    const map = new Map<string, RoleDto[]>();
+    roles.forEach((r) => {
+      const key = r.provider?.name ?? 'Altinn';
+      map.set(key, [...(map.get(key) ?? []), r]);
+    });
+    return [...map.entries()];
+  }, [roles]);
+
+  return (
+    <div className="role-groups">
+      {groups.map(([provider, items]) => (
+        <section key={provider}>
+          <h2>{provider}</h2>
+          <div className="role-list">
+            {items.map((role) => {
+              const legacyCode = role.legacyRoleCode?.trim().toUpperCase();
+              return (
+                <Link to={`/role/${role.id}`} key={role.id}>
+                  <strong>{role.name}</strong>
+                  <span>{role.description}</span>
+                  <div className="role-codes">
+                    <code title={t('roles.code')}>{role.code}</code>
+                    {legacyCode && legacyCode !== role.code.toUpperCase() && (
+                      <code title={t('roles.legacyRoleCode')}>{legacyCode}</code>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
 function Statistics({ resources, typeStats, lang, format, distribution, env }: { resources: ResourceSummary[]; typeStats: [string, number][]; lang: string; format: (n: number) => string; distribution: string; env: string }) {
   const delegable = resources.filter((r) => r.delegable).length, visible = resources.filter((r) => r.visible).length, active = resources.filter((r) => r.status?.toLowerCase() === 'active').length;
   const percent = (n: number) => resources.length ? Math.round(n / resources.length * 100) : 0;
